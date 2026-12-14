@@ -1,0 +1,13 @@
+.env
+.env-*
+
+notas.json
+notas.json.tmp
+
+node-module/
+npm-debub-log*
+
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

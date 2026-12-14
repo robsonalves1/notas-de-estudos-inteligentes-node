@@ -1,0 +1,14 @@
+{
+  "name": "bloco-notas-groq",
+  "version": "1.0.0",
+  "description": "Bloco de notas interativo no terminal com integração à API da Groq",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "start": "node --env-file=.env index.js"
+  },
+  "engines": {
+    "node": ">=18.17.0"
+  },
+  "license": "MIT"
+}
