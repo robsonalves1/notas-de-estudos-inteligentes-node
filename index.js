@@ -1,18 +1,12 @@
-// =============================================================================
 // Bloco de Notas com IA (Groq) — CLI interativo em Node.js
 // Sem dependências externas. Requer Node 18.17+ (fetch nativo e --env-file).
 // Execução: npm start   (equivale a: node --env-file=.env index.js)
-// =============================================================================
 
 import readline from 'node:readline/promises';
 import { access, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import process from 'node:process';
-
-// -----------------------------------------------------------------------------
-// Configurações
-// -----------------------------------------------------------------------------
 
 // O arquivo de notas fica ao lado do index.js, não importa de onde o programa rode
 const ARQUIVO_NOTAS = join(dirname(fileURLToPath(import.meta.url)), 'notas.json');
@@ -22,7 +16,6 @@ const MODELO_PADRAO = 'openai/gpt-oss-120b';
 const TEMPERATURA = 0.4;
 const TIMEOUT_MS = 60_000;
 
-// Prompt de sistema: define o comportamento geral da IA em todas as chamadas
 const SYSTEM_PROMPT =
   'Você é um assistente integrado a um bloco de notas. ' +
   'Responda sempre em português do Brasil, de forma clara e objetiva. ' +
@@ -35,7 +28,6 @@ const INSTRUCAO_EXPLICAR =
   'Explique de forma clara e didática o conteúdo da nota abaixo: ' +
   'o que ela diz, os termos importantes e o contexto relevante.';
 
-// Ações de IA que usam apenas uma instrução fixa
 const ACOES_IA_SIMPLES = {
   1: {
     nome: 'Resumir',
@@ -58,14 +50,8 @@ const ACOES_IA_SIMPLES = {
   },
 };
 
-// Notas em memória (espelho do arquivo notas.json)
 const notas = [];
 
-// -----------------------------------------------------------------------------
-// Persistência (notas.json)
-// -----------------------------------------------------------------------------
-
-// Cria o arquivo vazio caso ele ainda não exista
 async function garantirArquivoDeNotas() {
   try {
     await access(ARQUIVO_NOTAS);
@@ -74,7 +60,6 @@ async function garantirArquivoDeNotas() {
   }
 }
 
-// Lê o arquivo e carrega as notas em memória
 async function carregarNotas() {
   await garantirArquivoDeNotas();
   const texto = await readFile(ARQUIVO_NOTAS, 'utf8');
@@ -98,10 +83,6 @@ async function salvarNotas() {
   await rename(temporario, ARQUIVO_NOTAS);
 }
 
-// -----------------------------------------------------------------------------
-// Regras de negócio das notas
-// -----------------------------------------------------------------------------
-
 function proximoId() {
   return notas.reduce((maior, nota) => Math.max(maior, nota.id), 0) + 1;
 }
@@ -110,7 +91,6 @@ function buscarNotaPorId(id) {
   return notas.find((nota) => nota.id === id);
 }
 
-// Cria, guarda em memória e persiste uma nova nota
 async function criarNota({ titulo, conteudo, origemId = null, geradaPorIA = false }) {
   const agora = new Date().toISOString();
   const nota = {
@@ -127,15 +107,10 @@ async function criarNota({ titulo, conteudo, origemId = null, geradaPorIA = fals
   return nota;
 }
 
-// -----------------------------------------------------------------------------
-// Exibição
-// -----------------------------------------------------------------------------
-
 function formatarData(iso) {
   return new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 }
 
-// Monta as etiquetas "derivada de #X" e "IA" de uma nota
 function descreverOrigem(nota) {
   const etiquetas = [];
   if (nota.origemId !== null && nota.origemId !== undefined) {
@@ -185,17 +160,11 @@ function mostrarMenu() {
 `);
 }
 
-// -----------------------------------------------------------------------------
-// Entrada de dados
-// -----------------------------------------------------------------------------
-
-// Pergunta sim/não; qualquer coisa diferente de "s"/"sim" conta como não
 async function confirmar(rl, pergunta) {
   const resposta = (await rl.question(`${pergunta} (s/N): `)).trim().toLowerCase();
   return resposta === 's' || resposta === 'sim';
 }
 
-// Lê várias linhas até o usuário digitar uma linha contendo apenas FIM
 async function lerMultilinha(rl, instrucao) {
   console.log(`${instrucao} (finalize com uma linha contendo apenas FIM):`);
   const linhas = [];
@@ -207,7 +176,6 @@ async function lerMultilinha(rl, instrucao) {
   return linhas.join('\n').trim();
 }
 
-// Pede o id, valida e devolve a nota (ou null se for inválido)
 async function pedirNota(rl) {
   if (notas.length === 0) {
     console.log('\nℹ️  Nenhuma nota cadastrada ainda.');
@@ -227,7 +195,6 @@ async function pedirNota(rl) {
   return nota;
 }
 
-// Deixa o usuário manter, reescrever ou acrescentar ao conteúdo atual
 async function editarConteudo(rl, conteudoAtual) {
   console.log(`\nConteúdo atual:\n${conteudoAtual}\n`);
   console.log('  [1] Manter   [2] Reescrever tudo   [3] Acrescentar ao final');
@@ -248,11 +215,6 @@ async function editarConteudo(rl, conteudoAtual) {
   return conteudoAtual;
 }
 
-// -----------------------------------------------------------------------------
-// Integração com a Groq
-// -----------------------------------------------------------------------------
-
-// Tenta ler o corpo da resposta como JSON; devolve null se não for possível
 async function lerCorpoJson(resposta) {
   try {
     return await resposta.json();
@@ -316,7 +278,6 @@ async function chamarGroq(systemPrompt, userPrompt) {
   return texto;
 }
 
-// Mostra um indicador animado enquanto a tarefa assíncrona roda
 async function comIndicador(texto, tarefa) {
   const quadros = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
   let contador = 0;
@@ -350,7 +311,6 @@ async function consultarIA(userPrompt) {
   }
 }
 
-// Monta o prompt do usuário: instrução + nota delimitada
 function montarPrompt(instrucao, nota) {
   return (
     `${instrucao}\n\n` +
@@ -360,10 +320,6 @@ function montarPrompt(instrucao, nota) {
     '--- FIM DA NOTA ---'
   );
 }
-
-// -----------------------------------------------------------------------------
-// Ações do menu
-// -----------------------------------------------------------------------------
 
 async function acaoCriarNota(rl) {
   const titulo = (await rl.question('Título: ')).trim();
@@ -429,7 +385,6 @@ async function acaoExcluirNota(rl) {
   console.log(`\n🗑️  Nota #${nota.id} excluída.`);
 }
 
-// Pergunta se quer salvar o texto da IA como nova nota derivada de "origem"
 async function oferecerSalvarComoNota(rl, origem, texto, prefixoTitulo) {
   if (!(await confirmar(rl, 'Salvar este resultado como nova nota?'))) {
     console.log('\nResultado descartado.');
@@ -457,7 +412,6 @@ async function acaoExplicarNota(rl) {
   await oferecerSalvarComoNota(rl, nota, explicacao, 'Explicação de');
 }
 
-// Cópia sem IA: duplica a nota e deixa o usuário ajustar título e conteúdo
 async function criarDerivadaSemIA(rl, origem) {
   const tituloPadrao = `Cópia de ${origem.titulo}`;
   const titulo = (await rl.question(`Título [${tituloPadrao}]: `)).trim() || tituloPadrao;
@@ -538,11 +492,6 @@ async function acaoCriarAPartirDeNota(rl) {
   else if (opcao !== '0') console.log('\n⚠️  Opção inválida.');
 }
 
-// -----------------------------------------------------------------------------
-// Programa principal
-// -----------------------------------------------------------------------------
-
-// Mapa: opção do menu -> função executada
 const ACOES_MENU = {
   1: acaoCriarNota,
   2: acaoListarNotas,
@@ -584,7 +533,6 @@ async function main() {
     try {
       await acao(rl);
     } catch (erro) {
-      // Rede de segurança: nenhum erro inesperado derruba o programa
       console.log(`\n❌ Ocorreu um erro inesperado: ${erro.message}`);
     }
   }
