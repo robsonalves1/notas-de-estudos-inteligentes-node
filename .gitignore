@@ -3,6 +3,7 @@
 
 notas.json
 notas.json.tmp
+prompt.txt
 
 node-module/
 npm-debub-log*
